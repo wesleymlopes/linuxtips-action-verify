@@ -9,6 +9,7 @@ CTX="${BUILD_CONTEXT:-.}"
 image="imagem-verificada"
 
 DOCKERFILE_PATH="$WORKDIR/$CTX/Dockerfile"
+echo $DOCKERFILE_PATH
 
 if [[ -f "$DOCKERFILE_PATH" ]]; then
 
