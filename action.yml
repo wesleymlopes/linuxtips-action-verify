@@ -50,6 +50,8 @@ runs:
 
       terrascan version
 
+  - name: Checkout
+    uses: actions/checkout@v4
 
   - name: Scan Docker
     shell: bash
