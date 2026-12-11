@@ -1,0 +1,39 @@
+name: Check Lint and Scan Docker/Terraform Vulnerabilities
+
+runs:
+  using: composite
+  steps:
+
+  - name: Install Dependecies
+    shell: bash
+    run: |
+      set -euo pipefail
+      sudo apt-get update -y && sudo apt-get install curl jq wget gnupg -y
+
+  - name: Install Apps for Scan
+    shell: bash
+    run: |
+      # Install hadolint
+      curl -L https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-$(uname -s)-$(uname -m) -o /usr/local/bin/hadolint \
+      && chmod +x /usr/local/bin/hadolint
+
+      #install trivy
+      wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+      echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
+      sudo apt-get update
+      sudo apt-get install trivy
+
+      # install terrascan
+      curl -L "$(curl -s https://api.github.com/repos/tenable/terrascan/releases/latest | grep -o -E "https://.+?_Linux_x86_64.tar.gz")" > terrascan.tar.gz
+      tar -xf terrascan.tar.gz terrascan && rm terrascan.tar.gz
+      sudo install terrascan /usr/local/bin && rm terrascan
+      terrascan
+
+
+  - name: Scan Docker
+    shell: bash
+    run: echo "Scan Docker"
+
+  - name: Scan Terraform
+    shell: bash
+    run: echo "Scan Terraform"
