@@ -12,30 +12,36 @@ runs:
 
     - name: Install Dependencies
       shell: bash
-      run: | 
+      run: |
         set -euo pipefail
-        sudo apt-get update -y && sudo apt-get install curl jq wget apt-transport-https gnupg lsb-release -y
+        sudo apt-get update -y && sudo apt-get install -y curl jq wget apt-transport-https gnupg lsb-release
 
     - name: Install Apps for Scan
       shell: bash
-      run: | 
+      run: |
+        set -euo pipefail
         # Install Hadolint
-        curl -L https://github.com/hadolint/hadolint/releases/latest/download/hadolint-$(uname -s)-$(uname -m) -o /usr/local/bin/hadolint \
-        && chmod +x /usr/local/bin/hadolint
+        curl -fsSL "https://github.com/hadolint/hadolint/releases/latest/download/hadolint-$(uname -s)-$(uname -m)" -o /usr/local/bin/hadolint
+        chmod +x /usr/local/bin/hadolint
 
         # Install Trivy
-        wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-        echo deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main | sudo tee -a /etc/apt/sources.list.d/trivy.list
-        sudo apt-get update
-        sudo apt-get install trivy
+        sudo mkdir -p /usr/share/keyrings
+        wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+        echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list > /dev/null
+        sudo apt-get update -y
+        sudo apt-get install -y trivy
 
-        # Terrascan
-        TERRASCAN_URL=$(curl -s https://api.github.com/repos/tenable/terrascan/releases/latest \
-          | jq -r '.assets[] | select(.name | test("_Linux_x86_64.tar.gz$")) | .browser_download_url')
+        # Install Terrascan
+        TERRASCAN_URL=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" \
+          https://api.github.com/repos/tenable/terrascan/releases/latest \
+          | jq -r '.assets[] | select(.name | test("_Linux_x86_64.tar.gz$")) | .browser_download_url' \
+          | head -n 1)
 
-        curl -sL "$TERRASCAN_URL" -o terrascan.tar.gz
-        tar -xf terrascan.tar.gz terrascan && sudo install terrascan /usr/local/bin && rm terrascan terrascan.tar.gz
-        terrascan
+        curl -fsSL "$TERRASCAN_URL" -o terrascan.tar.gz
+        tar -xf terrascan.tar.gz terrascan
+        sudo install terrascan /usr/local/bin
+        rm -f terrascan terrascan.tar.gz
+        terrascan version
 
     - name: Checkout
       uses: actions/checkout@v4
@@ -44,7 +50,7 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ github.token }}
-        BUILD_CONTEXT:  ${{ github.event.inputs.docker-context }}
+        BUILD_CONTEXT: ${{ inputs.docker-context }}
       run: |
         bash "${{ github.action_path }}/scripts/scan-docker.sh"
 
