@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -10,8 +9,8 @@ AUTH="Authorization: Bearer ${GITHUB_TOKEN}"
 ensure_label() {
   local label="$1" color="$2"
 
-  if ! curl -s -H "$AUTH" "${API_ROOT}/labels" | jq -e ".[] | select(.name==\"${label}\")" >/dev/null; then
-    curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" \
+  if ! curl -fsS -H "$AUTH" "${API_ROOT}/labels" | jq -e ".[] | select(.name==\"${label}\")" >/dev/null; then
+    curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" \
       -d "{\"name\":\"${label}\",\"color\":\"${color}\"}" \
       "${API_ROOT}/labels" >/dev/null
   fi
@@ -22,25 +21,35 @@ mark_problem(){
     touch "$GITHUB_WORKSPACE/issues_found.flag"
 }
 
-# Cria as issue_exists
+# Cria ou reabre issue existente
 create_issue(){
   local title="$1" body="$2" label="$3"
+  local existing number state
 
   ensure_label "$label" "f14aad"
 
-  jq -n --arg t "$title" --arg b "$body" --argjson lbls "[\"$label\"]" \
-    '{title:$t,body:$b,labels:$lbls}' \
-    | curl -s -X POST -H "$AUTH" -H "Content-Type: application/json" \
-      -d @- "${API_ROOT}/issues" >/dev/null
+  if existing=$(find_issue "$title"); then
+    number="${existing%%:*}"
+    state="${existing##*:}"
 
-  touch "$GITHUB_WORKSPACE/issues_found.flag"
+    if [[ "$state" == "closed" ]]; then
+      reopen_issue "$number"
+    fi
+  else
+    jq -n --arg t "$title" --arg b "$body" --argjson lbls "[\"$label\"]" \
+      '{title:$t,body:$b,labels:$lbls}' \
+      | curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" \
+        -d @- "${API_ROOT}/issues" >/dev/null
+  fi
+
+  mark_problem
 }
 
 # Se o problema ainda existe, reabre
 reopen_issue(){
   local number="$1"
 
-  curl -s -X PATCH -H "$AUTH" -H "Content-Type: application/json" \
+  curl -fsS -X PATCH -H "$AUTH" -H "Content-Type: application/json" \
     -d '{"state":"open"}' \
     "${API_ROOT}/issues/${number}" >/dev/null
 }
@@ -52,7 +61,7 @@ find_issue(){
   while :; do
     local page_json match
 
-    page_json=$(curl -s -H "$AUTH" \
+    page_json=$(curl -fsS -H "$AUTH" \
       "${API_ROOT}/issues?state=all&per_page=100&page=${page}")
 
     match=$(jq -r --arg t "$title" '.[] | select(.title==$t) | "\(.number):\(.state)"' <<<"$page_json" | head -n1)
