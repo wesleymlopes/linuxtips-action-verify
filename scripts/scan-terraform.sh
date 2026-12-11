@@ -69,7 +69,7 @@ mis_count=$(jq '[(.Results // [])[]?.Misconfigurations[]?] | length' /tmp/trivy_
 if (( mis_count > 0 )); then
   jq -c '(.Results // [])[]?.Misconfigurations[]?' /tmp/trivy_tf.json | while read -r mis; do
     id=$(jq -r '.ID'             <<<"$mis")
-    title_rule=$(jq -r '.Title // .Description | split("\n")[0]' <<<"$mis")
+    title_rule=$(jq -r '((.Title // .Description // "Sem descrição") | split("\n")[0])' <<<"$mis")
     sev=$(jq -r '.Severity'      <<<"$mis")
     rec=$(jq -r '.Resolution // "N/A"' <<<"$mis")
     file=$(jq -r '.Target'       <<<"$mis")
