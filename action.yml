@@ -54,3 +54,13 @@ runs:
     shell: bash
     run: |
       bash "${{github.action_path}}/scripts/scan-terraform.sh"
+
+  - name: Fail If Problemas Were Founf
+    shell: bash
+    run: |
+      if [ -f "$GITHUB_WORKSPACE/issues_found.flag" ]; then
+        echo "Vulnerabilidades encontradas – falhando job"
+        exit 1
+      else
+        echo "Nenhum problema pendente"
+      fi
