@@ -1,5 +1,11 @@
 name: Check Lint and Scan Docker/Terraform Vulnerabilities
 
+inputs:
+  docker-context:
+  default: '.'
+  required: false
+  description: 'Diretorio onde esta o Dockerfile dentro do repo'
+
 runs:
   using: composite
   steps:
@@ -47,6 +53,9 @@ runs:
 
   - name: Scan Docker
     shell: bash
+    env:
+      BUILD_CONTEXT: ${{inputs.docker-context}}
+      GITHUB_TOKEN: ${{github.token}}
     run: |
       bash "${{github.action_path}}/scripts/scan-docker.sh"
 
