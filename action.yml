@@ -2,9 +2,9 @@ name: Check Lint and Scan Docker/Terraform Vulnerabilities
 
 inputs:
   docker-context:
-  default: '.'
-  required: false
-  description: 'Diretorio onde esta o Dockerfile dentro do repo'
+    default: '.'
+    required: false
+    description: 'Diretorio onde esta o Dockerfile dentro do repo'
 
 runs:
   using: composite
