@@ -23,11 +23,26 @@ runs:
       sudo apt-get update
       sudo apt-get install trivy
 
-      # install terrascan
-      curl -L "$(curl -s https://api.github.com/repos/tenable/terrascan/releases/latest | grep -o -E "https://.+?_Linux_x86_64.tar.gz")" > terrascan.tar.gz
-      tar -xf terrascan.tar.gz terrascan && rm terrascan.tar.gz
-      sudo install terrascan /usr/local/bin && rm terrascan
-      terrascan
+      # Install Terrascan
+      TERRASCAN_URL=$(curl -fsSL \
+      https://api.github.com/repos/tenable/terrascan/releases/latest \
+      | jq -r '.assets[] | select(.name | test("_Linux_x86_64.tar.gz$")) | .browser_download_url' \
+      | head -n 1)
+
+      if [ -z "$TERRASCAN_URL" ]; then
+        echo "Erro: não foi possível encontrar o download do Terrascan"
+        exit 1
+      fi
+
+      curl -fL "$TERRASCAN_URL" -o terrascan.tar.gz
+
+      tar -xf terrascan.tar.gz terrascan
+
+      sudo install terrascan /usr/local/bin/
+
+      rm -f terrascan.tar.gz terrascan
+
+      terrascan version
 
 
   - name: Scan Docker
