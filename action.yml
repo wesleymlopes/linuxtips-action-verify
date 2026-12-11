@@ -1,4 +1,10 @@
-name: Check Lint and Scan Docker/Terraform Vulnerabilities
+name: Linuxtips Verify Docker and Terraform Security
+description: 'Scan de lint e vulnerabilidades em Docker e Terraform (Hadolint, Trivy e Terrascan) com abertura de Issues.'
+author: 'Wesley Mateus Lopes'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
 
 inputs:
   docker-context:
